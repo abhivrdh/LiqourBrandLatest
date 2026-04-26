@@ -68,14 +68,30 @@ def get_recipes():
 @app.route('/api/chat', methods=['POST'])
 def chat():
     data     = request.get_json()
-    messages = data.get('messages',[])
-    system   = data.get('system','')
-    payload  = json.dumps({"model":"claude-sonnet-4-20250514","max_tokens":400,
-                           "system":system,"messages":messages}).encode()
+    messages = data.get('messages', [])
+    system   = data.get('system', '')
+
+    # ✅ Reads API key from Vercel Environment Variable
+    api_key = os.environ.get('ANTHROPIC_API_KEY', '')
+
+    payload = json.dumps({
+        "model": "claude-sonnet-4-20250514",
+        "max_tokens": 400,
+        "system": system,
+        "messages": messages
+    }).encode()
+
     req = urllib.request.Request(
-        'https://api.anthropic.com/v1/messages', data=payload,
-        headers={'Content-Type':'application/json','anthropic-version':'2023-06-01',
-                 'anthropic-dangerous-direct-browser-access':'true'}, method='POST')
+        'https://api.anthropic.com/v1/messages',
+        data=payload,
+        headers={
+            'Content-Type': 'application/json',
+            'anthropic-version': '2023-06-01',
+            'x-api-key': api_key,
+            'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        method='POST'
+    )
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             result = json.loads(resp.read().decode())
@@ -107,7 +123,6 @@ def serve_three():
 def serve_gltf():
     p = os.path.join(os.path.dirname(__file__),'static','js','vendor','GLTFLoader.js')
     return send_file(p, mimetype='application/javascript', max_age=86400)
-
 
 @app.route('/static/assets/bg/<path:filename>')
 def serve_bg(filename):
